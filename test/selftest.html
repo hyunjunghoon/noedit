@@ -65,6 +65,13 @@ try {
   const small = await toJpeg(synthetic(400, 500).canvas, 0.5);
   out.check.pass = await checkOnly('uk-passport-online', big);
   out.check.fail = await checkOnly('uk-passport-online', small);
+  // check-only spec (NZ online): 3:4 and large enough passes, 4:5 fails on aspect
+  const nzNoisy = synthetic(1500, 2000); 
+  { const g2 = nzNoisy.canvas.getContext('2d'); const d2 = g2.getImageData(0, 0, 1500, 2000); let q = 99;
+    for (let i = 0; i < d2.data.length; i += 4) { q = (q * 1103515245 + 12345) & 0x7fffffff; const n = (q % 41) - 20; d2.data[i] += n; d2.data[i + 1] += n; d2.data[i + 2] += n; }
+    g2.putImageData(d2, 0, 0); }
+  out.check.nzPass = await checkOnly('nz-passport-online', await toJpeg(nzNoisy.canvas, 0.92));
+  out.check.nzFail = await checkOnly('nz-passport-online', big);
   // file-size limit: a very noisy 1200 x 1200 picture must still come out at or under 240 kB
   const noisy = document.createElement('canvas'); noisy.width = noisy.height = 1200;
   const ng = noisy.getContext('2d'); const nd = ng.createImageData(1200, 1200);

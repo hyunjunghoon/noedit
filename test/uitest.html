@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ui test</title>
+<iframe id="app" src="../index.html" style="width:420px;height:900px"></iframe>
+<script>
+addEventListener('error', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'page error: ' + (e.message || e.type) }) }));
+addEventListener('unhandledrejection', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'rejection: ' + e.reason }) }));
+</script>
+<script type="module">
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, what) { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await sleep(50); } throw new Error('timeout: ' + what); }
+function synthetic(w, h) { // light background, dark oval "head" - no real person
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h); let s = 4242; // fine noise so the file size is realistic
+  for (let i = 0; i < d.data.length; i += 4) { s = (s * 1103515245 + 12345) & 0x7fffffff; const n = (s % 9) - 4; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; }
+  g.putImageData(d, 0, 0);
+  g.fillStyle = '#7a5a48'; g.beginPath(); g.ellipse(w / 2, h * 0.4, h * 0.11, h * 0.15, 0, 0, 7); g.fill();
+  g.fillStyle = '#334'; g.fillRect(w * 0.2, h * 0.58, w * 0.6, h);
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+}
+const out = { runs: {} };
+try {
+  const frame = document.getElementById('app');
+  const doc = await until(() => frame.contentDocument && frame.contentDocument.getElementById('spec') && frame.contentDocument.getElementById('spec').options.length >= 5 && frame.contentDocument, 'app start');
+  const win = frame.contentWindow, $ = (id) => doc.getElementById(id);
+  out.options = [...$('spec').options].map((o) => o.value);
+  const file = new File([await synthetic(1200, 1500)], 'me.jpg', { type: 'image/jpeg' });
+  const dt = new win.DataTransfer(); dt.items.add(file);
+  $('file').files = dt.files; $('file').dispatchEvent(new win.Event('change'));
+  await until(() => doc.body.dataset.ready, 'photo loaded');
+  // drag the top line down to 25% and the chin line to 55% of the picture
+  const r = $('guides').getBoundingClientRect();
+  const ev = (t, x, y) => $('guides').dispatchEvent(new win.PointerEvent(t, { clientX: r.left + r.width * x, clientY: r.top + r.height * y, pointerId: 1, bubbles: true }));
+  ev('pointerdown', 0.3, 0.2); ev('pointermove', 0.3, 0.25); ev('pointerup', 0.3, 0.25);
+  ev('pointerdown', 0.3, 0.55); ev('pointermove', 0.3, 0.55); ev('pointerup', 0.3, 0.55);
+  for (const id of ['us-passport-print', 'us-visa-dv-digital', 'schengen-visa-print', 'uk-passport-online', 'nz-passport-online']) {
+    $('spec').value = id; $('spec').dispatchEvent(new win.Event('change'));
+    const before = doc.body.dataset.done;
+    $('make').click();
+    await until(() => doc.body.dataset.done && doc.body.dataset.done !== before, 'result ' + id);
+    const links = [...doc.querySelectorAll('#downloads a')];
+    const sizes = [];
+    for (const a of links) sizes.push((await (await win.fetch(a.href)).blob()).size);
+    out.runs[id] = {
+      checks: [...doc.querySelectorAll('#checks li')].map((l) => [l.className, l.textContent]),
+      links: links.map((a) => a.download), sizes,
+      img: $('outImg').hidden ? null : [$('outImg').naturalWidth, $('outImg').naturalHeight],
+      cropUiShown: !$('cropUi').hidden, printNote: !$('printNote').hidden,
+    };
+  }
+  out.appError = doc.body.dataset.error || null;
+  out.done = true;
+} catch (e) { out.error = String(e && e.stack || e); }
+document.title = 'done';
+try { await fetch('/__result', { method: 'POST', body: JSON.stringify(out) }); } catch {}
+</script>

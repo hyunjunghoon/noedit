@@ -61,6 +61,16 @@ test('check-only spec (UK online): pixels and file size', () => {
   assert.deepEqual(checkFile(uk, { w: 4000, h: 5000, bytes: 10000001 }).fails, ['file-too-large']);
 });
 
+test('check-only spec (NZ online): pixels, 3:4 aspect and file size', () => {
+  const nz = SPECS['nz-passport-online'];
+  assert.ok(checkFile(nz, { w: 900, h: 1200, bytes: 256000 }).ok);
+  assert.ok(checkFile(nz, { w: 4500, h: 6000, bytes: 5000000 }).ok);
+  assert.deepEqual(checkFile(nz, { w: 1200, h: 1500, bytes: 300000 }).fails, ['wrong-aspect']);
+  assert.deepEqual(checkFile(nz, { w: 4800, h: 6400, bytes: 300000 }).fails, ['pixels-too-large']);
+  assert.deepEqual(checkFile(nz, { w: 900, h: 1200, bytes: 255999 }).fails, ['file-too-small']);
+  assert.deepEqual(checkFile(nz, { w: 900, h: 1200, bytes: 5000001 }).fails, ['file-too-large']);
+});
+
 test('4x6 sheet: photos keep exact size, fit inside, do not overlap', () => {
   for (const id of cropIds.filter((k) => SPECS[k].sheet)) {
     const spec = SPECS[id];

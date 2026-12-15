@@ -36,6 +36,8 @@ export function checkFile(spec, f) {
   const r = spec.file;
   const fails = [];
   if (f.w < r.minW || f.h < r.minH) fails.push('pixels-too-small');
+  if ((r.maxW && f.w > r.maxW) || (r.maxH && f.h > r.maxH)) fails.push('pixels-too-large');
+  if (r.aspect && Math.abs(f.w / f.h - r.aspect) > 0.01) fails.push('wrong-aspect');
   if (f.bytes < r.minBytes) fails.push('file-too-small');
   if (f.bytes > r.maxBytes) fails.push('file-too-large');
   return { ok: fails.length === 0, fails };

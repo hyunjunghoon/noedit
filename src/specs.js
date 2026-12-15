@@ -34,6 +34,14 @@ export const SPECS = {
     file: { minW: 600, minH: 750, minBytes: 50 * 1024, maxBytes: 10 * 1000 * 1000 },
     source: 'https://www.gov.uk/photos-for-passports',
   },
+  'nz-passport-online': {
+    label: 'New Zealand passport (online application, check only)',
+    // passports.govt.nz: .jpg/.jpeg, 250 KB-5 MB, 900-4500 px wide, 1200-6000 px high, 3:4.
+    // The official head-size number is not confirmed yet, so this spec only checks the file.
+    mode: 'check',
+    file: { minW: 900, maxW: 4500, minH: 1200, maxH: 6000, aspect: 3 / 4, minBytes: 250 * 1024, maxBytes: 5 * 1000 * 1000 },
+    source: 'https://www.passports.govt.nz/passport-photos/',
+  },
 };
 
 export const TOP_SHARE = 0.27; // share of the non-head space left above the head

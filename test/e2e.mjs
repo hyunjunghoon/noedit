@@ -1,4 +1,4 @@
-// End-to-end check in headless Chrome: real canvas, real JPEG encoder. Verifies output pixels and file size per spec.
+// End-to-end checks in headless Chrome: real canvas, real JPEG encoder, real page.
 import http from 'node:http';
 import { readFile, mkdtemp } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -10,7 +10,6 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 let gotResult;
-const result = new Promise((r) => { gotResult = r; });
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && req.url === '/__result') {
@@ -28,17 +27,25 @@ const server = http.createServer(async (req, res) => {
   } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/test/selftest.html`;
 const chrome = process.env.CHROME || '/usr/bin/google-chrome';
+
 // The page posts its result back; Chrome is started only for this test and stopped by its own handle.
-const child = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-background-networking',
-  '--disable-component-update', '--no-first-run', `--user-data-dir=${await mkdtemp(path.join(tmpdir(), 'pf-'))}`, url], { stdio: 'ignore' });
-const timer = new Promise((_, rej) => setTimeout(() => rej(new Error('self-test timed out')), 120000));
-let out;
-try { out = await Promise.race([result, timer]); } finally { child.kill('SIGKILL'); server.close(); }
+async function runPage(page) {
+  const result = new Promise((r) => { gotResult = r; });
+  const child = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-background-networking',
+    '--disable-component-update', '--no-first-run', '--window-size=480,1000', `--user-data-dir=${await mkdtemp(path.join(tmpdir(), 'pf-'))}`,
+    `http://127.0.0.1:${server.address().port}/${page}`], { stdio: 'ignore' });
+  let timer;
+  const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(page + ' timed out')), 120000); });
+  try { return await Promise.race([result, timeout]); } finally { clearTimeout(timer); child.kill('SIGKILL'); }
+}
+
+let out, ui;
+try { out = await runPage('test/selftest.html'); ui = await runPage('test/uitest.html'); } finally { server.close(); }
+
+// 1) pipeline
 assert.equal(out.error, undefined, out.error);
 assert.equal(out.done, true);
-
 const expect = {
   'us-passport-print': { w: 600, h: 600, sheet: { w: 1800, h: 1200, n: 2 } },
   'us-visa-dv-digital': { w: 600, h: 600, maxBytes: 240000, sheet: null },
@@ -60,4 +67,31 @@ assert.equal(out.unevenBgWarn.warn, true);
 assert.ok(out.tightWarnings.includes('not-enough-margin'));
 assert.equal(out.check.pass.file.ok, true);
 assert.deepEqual(out.check.fail.file.fails.sort(), ['file-too-small', 'pixels-too-small']);
-console.log(JSON.stringify({ ok: true, limit: out.limit, crop: out.crop, ukPass: out.check.pass.size, ukFail: out.check.fail.size }, null, 1));
+assert.equal(out.check.nzPass.file.ok, true, JSON.stringify(out.check.nzPass.size));
+assert.ok(out.check.nzFail.file.fails.includes('wrong-aspect'));
+
+// 2) the page itself
+assert.equal(ui.error, undefined, ui.error);
+assert.equal(ui.done, true);
+assert.equal(ui.appError, null);
+assert.equal(ui.options.length, 5);
+const has = (id, cls, text) => ui.runs[id].checks.some(([c, t]) => c === cls && t.includes(text));
+assert.ok(has('us-passport-print', 'ok', 'Size: 600 x 600 px'));
+assert.deepEqual(ui.runs['us-passport-print'].img, [600, 600]);
+assert.equal(ui.runs['us-passport-print'].links.length, 2);
+assert.equal(ui.runs['us-passport-print'].printNote, true);
+assert.ok(has('us-visa-dv-digital', 'ok', 'Size: 600 x 600 px') && has('us-visa-dv-digital', 'ok', 'limit 240'));
+assert.equal(ui.runs['us-visa-dv-digital'].links.length, 1);
+assert.ok(ui.runs['us-visa-dv-digital'].sizes[0] <= 240000);
+assert.ok(has('schengen-visa-print', 'ok', 'Size: 827 x 1063 px') && has('schengen-visa-print', 'ok', 'Head height: 76%'));
+for (const id of ['us-passport-print', 'us-visa-dv-digital', 'schengen-visa-print']) assert.equal(ui.runs[id].cropUiShown, true, id);
+for (const id of ['uk-passport-online', 'nz-passport-online']) {
+  assert.equal(ui.runs[id].cropUiShown, false, id);
+  assert.equal(ui.runs[id].links.length, 0, id);
+  assert.equal(ui.runs[id].img, null, id);
+  assert.ok(has(id, 'ok', 'Your file was not changed'), id);
+}
+assert.ok(has('uk-passport-online', 'ok', 'File: 1200 x 1500 px'));
+assert.ok(has('nz-passport-online', 'bad', 'File: 1200 x 1500 px') && has('nz-passport-online', 'bad', 'width-to-height ratio'));
+console.log(JSON.stringify({ ok: true, limit: out.limit, nzPass: out.check.nzPass.size,
+  ui: Object.fromEntries(Object.entries(ui.runs).map(([k, v]) => [k, { checks: v.checks.map((c) => c.join(': ')), links: v.links, sizes: v.sizes }])) }, null, 1));
