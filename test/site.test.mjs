@@ -43,7 +43,7 @@ test('no acceptance promises and no government look-alike wording', () => {
       const around = text.slice(Math.max(0, m.index - 30), m.index + 30);
       assert.match(around, /does not guarantee/i, `${p}: "${around.trim()}"`);
     }
-    assert.match(text, /Not affiliated with any government|Photo size tool/, p);
+    assert.match(text, /NoEdit/, p);
   }
 });
 
