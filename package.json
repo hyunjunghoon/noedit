@@ -1,2 +1,8 @@
-{ "name": "photofit", "private": true, "type": "module",
-  "scripts": { "test": "node --test test/core.test.mjs && node test/e2e.mjs" } }
+{
+ "name": "photofit",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "test": "node --test test/core.test.mjs test/site.test.mjs && node test/e2e.mjs"
+ }
+}

@@ -1,0 +1,68 @@
+// Static checks on the published files: links resolve, no banned claims, nothing can send data out.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'privacy/index.html'];
+const read = (p) => readFileSync(path.join(root, p), 'utf8');
+
+test('every page has a title, description, one h1 and a viewport', () => {
+  for (const p of pages) {
+    const h = read(p);
+    assert.match(h, /<title>[^<]{20,70}<\/title>/, p);
+    assert.match(h, /<meta name="description" content="[^"]{60,170}">/, p);
+    assert.equal((h.match(/<h1[ >]/g) || []).length, 1, p);
+    assert.match(h, /name="viewport"/, p);
+    assert.match(h, /<html lang="en">/, p);
+  }
+});
+
+test('internal links and files resolve', () => {
+  for (const p of pages) {
+    const h = read(p), dir = path.dirname(path.join(root, p));
+    for (const m of h.matchAll(/(?:href|src)="([^"#]+)"/g)) {
+      const u = m[1];
+      if (/^(https?:|data:|mailto:)/.test(u)) continue;
+      let target = path.resolve(dir, u);
+      if (existsSync(target) && statSync(target).isDirectory()) target = path.join(target, 'index.html');
+      assert.ok(existsSync(target), `${p} -> ${u}`);
+      assert.ok(target.startsWith(root), `${p} -> ${u} leaves the site`);
+    }
+  }
+});
+
+test('no acceptance promises and no government look-alike wording', () => {
+  for (const p of pages) {
+    const text = read(p).replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, /100%\s*(accept|approv|complian|pass|guarant)/i, p);
+    assert.doesNotMatch(text, /guaranteed|we guarantee|approval guaranteed|official (passport|visa) (photo )?(tool|service|site)/i, p);
+    for (const m of text.matchAll(/guarantee/gi)) {
+      const around = text.slice(Math.max(0, m.index - 30), m.index + 30);
+      assert.match(around, /does not guarantee/i, `${p}: "${around.trim()}"`);
+    }
+    assert.match(text, /Not affiliated with any government|Photo size tool/, p);
+  }
+});
+
+test('external links go only to government sites or the host privacy statement', () => {
+  const allowed = [/^https:\/\/travel\.state\.gov\//, /^https:\/\/www\.gov\.uk\//, /^https:\/\/www\.passports\.govt\.nz\//,
+    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/docs\.github\.com\//];
+  const sources = [...pages.map(read), read('src/specs.js')].join('\n');
+  for (const m of sources.matchAll(/https?:\/\/[^\s"'<>)]+/g)) assert.ok(allowed.some((r) => r.test(m[0])), m[0]);
+});
+
+test('nothing in the tool can send a photo anywhere', () => {
+  const srcDir = path.join(root, 'src');
+  for (const f of readdirSync(srcDir)) {
+    const code = readFileSync(path.join(srcDir, f), 'utf8');
+    assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\s*\(/, f);
+  }
+  for (const p of pages) {
+    const h = read(p);
+    assert.doesNotMatch(h, /<script[^>]+src="https?:/i, p);
+    assert.doesNotMatch(h, /<form\b|<iframe\b|<img[^>]+src="https?:/i, p);
+  }
+});
