@@ -1,0 +1,39 @@
+// Photo specs. Every number here must come from a government page (see `source`).
+// Checked 2026-12-14 / 2026-12-15. Do not add a spec without an official source.
+export const SPECS = {
+  'us-passport-print': {
+    label: 'US passport (print, 2 x 2 in)',
+    mode: 'crop',
+    out: { kind: 'print', wMm: 50.8, hMm: 50.8, dpi: 300 },
+    // head (chin to top of head) 1 in to 1 3/8 in on a 2 in photo
+    head: { min: 1 / 2, max: 1.375 / 2, target: 0.59 },
+    sheet: { count: 2 },
+    source: 'https://travel.state.gov/content/travel/en/passports/how-apply/photos.html',
+  },
+  'us-visa-dv-digital': {
+    label: 'US visa / DV (digital, 600 x 600 px)',
+    mode: 'crop',
+    out: { kind: 'digital', wPx: 600, hPx: 600, maxBytes: 240000 },
+    // head 50% to 69% of image height; square 600-1200 px; JPEG <= 240 kB
+    head: { min: 0.5, max: 0.69, target: 0.6 },
+    source: 'https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/digital-image-requirements.html',
+  },
+  'schengen-visa-print': {
+    label: 'Schengen visa (print, 35 x 45 mm)',
+    mode: 'crop',
+    out: { kind: 'print', wMm: 35, hMm: 45, dpi: 600 },
+    // face height 32-36 mm (70-80% of the photo)
+    head: { min: 32 / 45, max: 36 / 45, target: 34 / 45 },
+    sheet: { count: 3 }, // one row; two rows would not leave room for the ruler line on 4 x 6
+    source: 'https://polen.diplo.de/resource/blob/486502/58f8976829936d761e5fea25f43acdc5/visa-foto-en-data.pdf',
+  },
+  'uk-passport-online': {
+    label: 'UK passport (online application, check only)',
+    // GOV.UK: "Do not crop your photo - it will be done for you". So: checks only, no crop.
+    mode: 'check',
+    file: { minW: 600, minH: 750, minBytes: 50 * 1024, maxBytes: 10 * 1000 * 1000 },
+    source: 'https://www.gov.uk/photos-for-passports',
+  },
+};
+
+export const TOP_SHARE = 0.27; // share of the non-head space left above the head

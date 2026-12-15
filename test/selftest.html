@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>running</title>
+<pre id="out"></pre>
+<script>
+// report load/syntax errors too, so the runner never waits in silence
+addEventListener('error', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'page error: ' + (e.message || e.type) }) }));
+addEventListener('unhandledrejection', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'rejection: ' + e.reason }) }));
+</script>
+<script type="module">
+import { makePhoto, checkOnly, SPECS } from '../src/app.js';
+import { encodeJpeg } from '../src/render.js';
+
+// Synthetic test picture: light background, dark oval "head". No real person is used.
+function synthetic(w, h, { uneven = false } = {}) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (uneven) {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#f4f4f4'); gr.addColorStop(1, '#9a9a9a');
+    g.fillStyle = gr;
+  } else g.fillStyle = '#f2f2f2';
+  g.fillRect(0, 0, w, h);
+  // fine noise so JPEG size is realistic
+  const d = g.getImageData(0, 0, w, h);
+  let s = 12345;
+  for (let i = 0; i < d.data.length; i += 4) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    const n = (s % 7) - 3;
+    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
+  }
+  g.putImageData(d, 0, 0);
+  const crownY = h * 0.25, chinY = h * 0.55, centerX = w * 0.5;
+  g.fillStyle = '#7a5a48';
+  g.beginPath();
+  g.ellipse(centerX, (crownY + chinY) / 2, (chinY - crownY) * 0.38, (chinY - crownY) / 2, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#334';
+  g.fillRect(centerX - w * 0.3, chinY + h * 0.03, w * 0.6, h);
+  return { canvas: c, marks: { crownY, chinY, centerX } };
+}
+const toJpeg = (c, q) => new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+
+const out = { crop: {}, check: {} };
+try {
+  const src = synthetic(3000, 4000);
+  for (const id of Object.keys(SPECS).filter((k) => SPECS[k].mode === 'crop')) {
+    const r = await makePhoto(id, src.canvas, src.marks);
+    out.crop[id] = {
+      w: r.size.w, h: r.size.h, bytes: r.size.bytes, quality: r.quality,
+      pixelsOk: r.pixelsOk, bytesOk: r.bytesOk, headOk: r.head.ok, headRatio: r.head.ratio,
+      bgWarn: r.background.warn, warnings: r.warnings,
+      sheet: r.sheet ? { w: r.sheet.size.w, h: r.sheet.size.h, n: r.sheet.layout.photos.length } : null,
+    };
+  }
+  // uneven background must raise the warning
+  const bad = synthetic(3000, 4000, { uneven: true });
+  out.unevenBgWarn = (await makePhoto('us-passport-print', bad.canvas, bad.marks)).background;
+  // not enough margin around the head must be flagged
+  const tight = synthetic(3000, 4000);
+  out.tightWarnings = (await makePhoto('us-passport-print', tight.canvas, { crownY: 40, chinY: 3900, centerX: 1500 })).warnings;
+  // check-only spec (UK online): big file passes, tiny file fails
+  const big = await toJpeg(synthetic(1200, 1500).canvas, 0.92);
+  const small = await toJpeg(synthetic(400, 500).canvas, 0.5);
+  out.check.pass = await checkOnly('uk-passport-online', big);
+  out.check.fail = await checkOnly('uk-passport-online', small);
+  // file-size limit: a very noisy 1200 x 1200 picture must still come out at or under 240 kB
+  const noisy = document.createElement('canvas'); noisy.width = noisy.height = 1200;
+  const ng = noisy.getContext('2d'); const nd = ng.createImageData(1200, 1200);
+  let z = 777;
+  for (let i = 0; i < nd.data.length; i += 4) { for (let k = 0; k < 3; k++) { z = (z * 1103515245 + 12345) & 0x7fffffff; nd.data[i + k] = z % 256; } nd.data[i + 3] = 255; }
+  ng.putImageData(nd, 0, 0);
+  const full = await encodeJpeg(noisy);
+  const lim = await encodeJpeg(noisy, { maxBytes: 240000 });
+  out.limit = { unlimitedBytes: full.blob.size, bytes: lim.blob.size, quality: lim.quality };
+  out.done = true;
+} catch (e) { out.error = String(e && e.stack || e); }
+document.getElementById('out').textContent = JSON.stringify(out);
+document.title = 'done';
+try { await fetch('/__result', { method: 'POST', body: JSON.stringify(out) }); } catch {}
+</script>
