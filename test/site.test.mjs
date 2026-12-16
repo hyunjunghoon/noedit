@@ -69,6 +69,24 @@ test('publishing files: domain, canonical addresses, sitemap, robots, 404', () =
   assert.doesNotMatch(readFileSync(path.join(root, '..', 'docs', 'sitemap.xml'), 'utf8'), /404|test\//);
 });
 
+test('site icon, manifest and link preview image are in place', () => {
+  for (const f of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'og-image.png', 'site.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']) {
+    assert.ok(statSync(path.join(root, f)).size > 200, f);
+  }
+  const manifest = JSON.parse(read('site.webmanifest'));
+  for (const icon of manifest.icons) assert.ok(existsSync(path.join(root, icon.src)), icon.src);
+  for (const p of [...pages, '404.html']) {
+    const h = read(p);
+    assert.doesNotMatch(h, /rel="icon" href="data:/, p);
+    assert.match(h, /<link rel="icon" href="[^"]*favicon\.ico" sizes="any">/, p);
+    assert.match(h, /<link rel="apple-touch-icon" href="[^"]*apple-touch-icon\.png">/, p);
+  }
+  for (const p of pages) assert.match(read(p), /<meta property="og:image" content="https:\/\/noeditphoto\.com\/og-image\.png">/, p);
+  // every module the tool imports is preloaded, so the browser fetches them together
+  const home = read('index.html');
+  for (const f of readdirSync(path.join(root, 'src'))) assert.ok(home.includes(`<link rel="modulepreload" href="./src/${f}">`), f);
+});
+
 test('pages are English only and do not show browser-language controls', () => {
   for (const p of pages) assert.doesNotMatch(read(p), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, `${p} contains Korean text`);
   for (const f of readdirSync(path.join(root, 'src'))) assert.doesNotMatch(readFileSync(path.join(root, 'src', f), 'utf8'), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, f);
