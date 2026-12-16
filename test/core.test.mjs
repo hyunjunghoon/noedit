@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPECS, TOP_SHARE } from '../src/specs.js';
-import { mmToPx, outSize, computeCrop, checkHead, checkFile, sheetLayout, bgStats } from '../src/core.js';
+import { SPECS, TOP_SHARE } from '../docs/src/specs.js';
+import { mmToPx, outSize, computeCrop, checkHead, checkFile, sheetLayout, bgStats } from '../docs/src/core.js';
 
 const cropIds = Object.keys(SPECS).filter((k) => SPECS[k].mode === 'crop');
 const src = { w: 3000, h: 4000 };

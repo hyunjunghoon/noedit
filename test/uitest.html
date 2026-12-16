@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>ui test</title>
-<iframe id="app" src="../index.html" style="width:420px;height:900px"></iframe>
+<iframe id="app" src="../docs/index.html" style="width:420px;height:900px"></iframe>
 <script>
 addEventListener('error', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'page error: ' + (e.message || e.type) }) }));
 addEventListener('unhandledrejection', (e) => fetch('/__result', { method: 'POST', body: JSON.stringify({ error: 'rejection: ' + e.reason }) }));

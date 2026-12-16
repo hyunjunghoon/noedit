@@ -5,7 +5,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
 const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'privacy/index.html'];
 const read = (p) => readFileSync(path.join(root, p), 'utf8');
 
@@ -49,9 +49,24 @@ test('no acceptance promises and no government look-alike wording', () => {
 
 test('external links go only to government sites or the host privacy statement', () => {
   const allowed = [/^https:\/\/travel\.state\.gov\//, /^https:\/\/www\.gov\.uk\//, /^https:\/\/www\.passports\.govt\.nz\//,
-    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/docs\.github\.com\//];
+    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/docs\.github\.com\//, /^https:\/\/noeditphoto\.com\//];
   const sources = [...pages.map(read), read('src/specs.js')].join('\n');
   for (const m of sources.matchAll(/https?:\/\/[^\s"'<>)]+/g)) assert.ok(allowed.some((r) => r.test(m[0])), m[0]);
+});
+
+test('publishing files: domain, canonical addresses, sitemap, robots, 404', () => {
+  assert.equal(read('CNAME').trim(), 'noeditphoto.com');
+  assert.ok(existsSync(path.join(root, '.nojekyll')));
+  const map = read('sitemap.xml');
+  for (const p of pages) {
+    const url = 'https://noeditphoto.com/' + p.replace(/index\.html$/, '');
+    assert.ok(read(p).includes(`<link rel="canonical" href="${url}">`), `${p} canonical`);
+    assert.ok(map.includes(`<loc>${url}</loc>`), `${p} in sitemap`);
+  }
+  assert.equal((map.match(/<loc>/g) || []).length, pages.length);
+  assert.match(read('robots.txt'), /Sitemap: https:\/\/noeditphoto\.com\/sitemap\.xml/);
+  assert.match(read('404.html'), /name="robots" content="noindex"/);
+  assert.doesNotMatch(readFileSync(path.join(root, '..', 'docs', 'sitemap.xml'), 'utf8'), /404|test\//);
 });
 
 test('pages are English only and do not show browser-language controls', () => {
