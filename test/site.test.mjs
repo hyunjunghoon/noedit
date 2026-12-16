@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
-const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'privacy/index.html'];
+const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'about/index.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html'];
 const read = (p) => readFileSync(path.join(root, p), 'utf8');
 
 test('every page has a title, description, one h1 and a viewport', () => {
@@ -85,6 +85,45 @@ test('site icon, manifest and link preview image are in place', () => {
   // every module the tool imports is preloaded, so the browser fetches them together
   const home = read('index.html');
   for (const f of readdirSync(path.join(root, 'src'))) assert.ok(home.includes(`<link rel="modulepreload" href="./src/${f}">`), f);
+});
+
+test('every page carries the same header and footer', () => {
+  // tools/site_chrome.py stamps them; this catches a page that was added or edited by hand and drifted.
+  const norm = (block, rel) => block.split(`="${rel}`).join('="~/').replace(/ aria-current="(page|true)"/g, '');
+  const rels = { 'index.html': './', '404.html': '/' };
+  let want;
+  for (const p of [...pages, '404.html']) {
+    const h = read(p), rel = rels[p] || '../';
+    const head = h.match(/<header class="site">[\s\S]*?<\/header>/), foot = h.match(/<footer class="site">[\s\S]*?<\/footer>/);
+    assert.ok(head && foot, `${p} has header and footer`);
+    assert.equal((h.match(/<header\b/g) || []).length, 1, `${p} one header`);
+    assert.equal((h.match(/<footer\b/g) || []).length, 1, `${p} one footer`);
+    assert.ok(h.indexOf('<header class="site">') < h.indexOf('<main>') && h.indexOf('</main>') < h.indexOf('<footer class="site">'), `${p} order`);
+    const got = norm(head[0], rel) + norm(foot[0], rel);
+    want ??= got;
+    assert.equal(got, want, `${p} header/footer differs from the home page`);
+    assert.ok((head[0].match(/aria-current=/g) || []).length <= 1, `${p} marks at most one current item`);
+    for (const t of ['about/', 'contact/', 'privacy/', 'terms/']) assert.ok(foot[0].includes(`href="${rel}${t}"`), `${p} footer -> ${t}`);
+    assert.match(head[0], /<img src="[^"]*favicon\.svg" width="30" height="30" alt="">/, `${p} brand mark`);
+  }
+  assert.match(read('index.html'), /<section id="guide-pages">/); // target of the "Guides" header link
+  const block = (t) => t.match(/\/\* chrome:start \*\/[\s\S]*?\/\* chrome:end \*\//)[0];
+  assert.equal(block(read('index.html')), block(read('assets/page.css')), 'header/footer CSS differs between the home page and page.css');
+});
+
+test('trust pages say who runs the site, how to reach it and what is not promised', () => {
+  const text = (p) => read(p).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text('about/index.html'), /run by Tallowbird/);
+  assert.match(text('about/index.html'), /not affiliated with any government/);
+  assert.match(text('about/index.html'), /at least once every three months/);
+  for (const p of ['contact/index.html', 'privacy/index.html', 'terms/index.html']) assert.ok(read(p).includes('href="mailto:contact@noeditphoto.com"'), `${p} email`);
+  assert.match(text('contact/index.html'), /do not send/i);
+  assert.match(text('terms/index.html'), /does not guarantee that a photo will be accepted/);
+  assert.match(text('terms/index.html'), /not affiliated with, endorsed by or acting for any government/);
+  assert.match(text('terms/index.html'), /Last updated: December 16, 2026/);
+  // the home page lists every guide, so "Guides" in the header leads somewhere useful
+  const home = read('index.html');
+  for (const p of pages) if (!/^(index|about|contact|privacy|terms)/.test(p)) assert.ok(home.includes(`href="./${p.replace('index.html', '')}"`), `home lists ${p}`);
 });
 
 test('pages are English only and do not show browser-language controls', () => {

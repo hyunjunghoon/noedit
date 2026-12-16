@@ -1,8 +1,8 @@
-:root { color-scheme: light; --ink: #1c2530; --mute: #5b6672; --line: #d5dbe1; --accent: #0b57d0; }
+:root { color-scheme: light; --ink: #1a2233; --mute: #5a6270; --line: #dbd9d2; --accent: #1b3a8c; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #f6f8fa; }
+body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #f7f6f2; }
 main { max-width: 720px; margin: 0 auto; padding: 16px; }
-nav { font-size: .9rem; margin: 4px 0 8px; }
+.crumb { font-size: .9rem; margin: 4px 0 8px; color: var(--mute); }
 a { color: var(--accent); }
 h1 { font-size: 1.5rem; line-height: 1.25; margin: 8px 0; }
 h2 { font-size: 1.15rem; margin: 22px 0 6px; }
@@ -17,4 +17,20 @@ ol, ul { padding-left: 22px; margin: 6px 0; }
 li { margin: 4px 0; }
 a.cta { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; margin: 6px 0; }
 .src { color: var(--mute); font-size: .88rem; }
-footer { color: var(--mute); font-size: .85rem; padding: 8px 2px 28px; }
+/* chrome:start */
+header.site { background: linear-gradient(180deg, #1c3573, #0d1a49); border-bottom: 2px solid #dcb96f; }
+header.site .bar { max-width: 720px; margin: 0 auto; padding: 7px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; }
+header.site a { color: #fdf9ef; text-decoration: none; }
+header.site .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.12rem; letter-spacing: .01em; padding: 4px 0; }
+header.site .brand img { display: block; width: 30px; height: 30px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+header.site nav { margin: 0 0 0 auto; display: flex; flex-wrap: wrap; gap: 0 2px; font-size: .93rem; }
+header.site nav a { padding: 9px 8px 7px; border-bottom: 2px solid transparent; }
+header.site nav a:hover, header.site nav a:focus-visible, header.site nav a[aria-current] { border-bottom-color: #dcb96f; }
+header.site nav a[aria-current] { font-weight: 600; }
+@media (max-width: 480px) { header.site nav { margin-left: -8px; width: 100%; } }
+footer.site { margin-top: 28px; border-top: 1px solid var(--line); background: #fff; }
+footer.site .in { max-width: 720px; margin: 0 auto; padding: 16px 16px 26px; color: var(--mute); font-size: .86rem; line-height: 1.5; }
+footer.site p { margin: 0 0 8px; }
+footer.site .links a { display: inline-block; padding: 6px 14px 6px 0; color: var(--accent); }
+.note { color: var(--mute); font-size: .88rem; }
+/* chrome:end */

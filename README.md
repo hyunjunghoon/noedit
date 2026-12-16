@@ -9,6 +9,8 @@ Passport and visa photo size tool: https://noeditphoto.com
 
 The site is the `docs/` folder (plain HTML, CSS and JavaScript, no build step).
 
+Every page shares one header and footer. After adding a page, list it in `tools/site_chrome.py` and run `python3 tools/site_chrome.py`; `npm test` fails if a page drifts. `tools/make_icons.py` redraws the icon set.
+
 ## Tests
 
     npm test
