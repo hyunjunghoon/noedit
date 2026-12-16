@@ -37,6 +37,7 @@ function showSpec() {
 
 async function loadFile(file) {
   state.file = file;
+  $('fileName').textContent = file.name;
   state.bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const { width: w, height: h } = state.bitmap;
   state.marks = { crownY: h * 0.2, chinY: h * 0.55, centerX: w * 0.5 };

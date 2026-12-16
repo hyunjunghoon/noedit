@@ -54,6 +54,15 @@ test('external links go only to government sites or the host privacy statement',
   for (const m of sources.matchAll(/https?:\/\/[^\s"'<>)]+/g)) assert.ok(allowed.some((r) => r.test(m[0])), m[0]);
 });
 
+test('pages are English only and do not show browser-language controls', () => {
+  for (const p of pages) assert.doesNotMatch(read(p), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, `${p} contains Korean text`);
+  for (const f of readdirSync(path.join(root, 'src'))) assert.doesNotMatch(readFileSync(path.join(root, 'src', f), 'utf8'), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, f);
+  const home = read('index.html');
+  assert.match(home, /<input id="file" class="vh" type="file"/); // built-in control hidden
+  assert.match(home, /<label for="file" class="btn">Choose photo<\/label>/);
+  assert.match(home, /<span id="fileName">No photo chosen<\/span>/);
+});
+
 test('nothing in the tool can send a photo anywhere', () => {
   const srcDir = path.join(root, 'src');
   for (const f of readdirSync(srcDir)) {

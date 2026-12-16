@@ -29,6 +29,7 @@ try {
   const dt = new win.DataTransfer(); dt.items.add(file);
   $('file').files = dt.files; $('file').dispatchEvent(new win.Event('change'));
   await until(() => doc.body.dataset.ready, 'photo loaded');
+  out.fileName = $('fileName').textContent;
   // drag the top line down to 25% and the chin line to 55% of the picture
   const r = $('guides').getBoundingClientRect();
   const ev = (t, x, y) => $('guides').dispatchEvent(new win.PointerEvent(t, { clientX: r.left + r.width * x, clientY: r.top + r.height * y, pointerId: 1, bubbles: true }));

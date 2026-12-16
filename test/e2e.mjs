@@ -75,6 +75,7 @@ assert.equal(ui.error, undefined, ui.error);
 assert.equal(ui.done, true);
 assert.equal(ui.appError, null);
 assert.equal(ui.options.length, 5);
+assert.equal(ui.fileName, 'me.jpg');
 const has = (id, cls, text) => ui.runs[id].checks.some(([c, t]) => c === cls && t.includes(text));
 assert.ok(has('us-passport-print', 'ok', 'Size: 600 x 600 px'));
 assert.deepEqual(ui.runs['us-passport-print'].img, [600, 600]);
