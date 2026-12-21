@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
-const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'about/index.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html'];
+const pages = ['index.html', 'us-passport-photo-4x6/index.html', 'passport-photo-editing-rules/index.html', 'us-visa-dv-photo-size/index.html', 'schengen-visa-photo-size/index.html', 'guides/index.html', 'about/index.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html'];
 const read = (p) => readFileSync(path.join(root, p), 'utf8');
 
 test('every page has a title, description, one h1 and a viewport', () => {
@@ -49,7 +49,7 @@ test('no acceptance promises and no government look-alike wording', () => {
 
 test('external links go only to government sites or the host privacy statement', () => {
   const allowed = [/^https:\/\/travel\.state\.gov\//, /^https:\/\/www\.gov\.uk\//, /^https:\/\/www\.passports\.govt\.nz\//,
-    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/docs\.github\.com\//, /^https:\/\/noeditphoto\.com\//];
+    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/mzv\.gov\.cz\//, /^https:\/\/www\.govinfo\.gov\//, /^https:\/\/docs\.github\.com\//, /^https:\/\/noeditphoto\.com\//];
   const sources = [...pages.map(read), read('src/specs.js')].join('\n');
   for (const m of sources.matchAll(/https?:\/\/[^\s"'<>)]+/g)) assert.ok(allowed.some((r) => r.test(m[0])), m[0]);
 });
@@ -123,7 +123,12 @@ test('trust pages say who runs the site, how to reach it and what is not promise
   assert.match(text('terms/index.html'), /Last updated: December 16, 2026/);
   // the home page lists every guide, so "Guides" in the header leads somewhere useful
   const home = read('index.html');
-  for (const p of pages) if (!/^(index|about|contact|privacy|terms)/.test(p)) assert.ok(home.includes(`href="./${p.replace('index.html', '')}"`), `home lists ${p}`);
+  const hub = read('guides/index.html');
+  for (const p of pages) if (!/^(index|about|contact|privacy|terms|guides)/.test(p)) {
+    assert.ok(home.includes(`href="./${p.replace('index.html', '')}"`), `home lists ${p}`);
+    assert.ok(hub.includes(`href="../${p.replace('index.html', '')}"`), `guides page lists ${p}`);
+    assert.match(read(p), /[Cc]hecked (it |both pages )?on [A-Z][a-z]+ \d+, 20\d\d/, `${p} shows when its source was checked`);
+  }
 });
 
 test('pages are English only and do not show browser-language controls', () => {

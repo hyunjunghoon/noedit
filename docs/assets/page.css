@@ -17,6 +17,11 @@ ol, ul { padding-left: 22px; margin: 6px 0; }
 li { margin: 4px 0; }
 a.cta { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; margin: 6px 0; }
 .src { color: var(--mute); font-size: .88rem; }
+ul.guides { list-style: none; padding: 0; margin: 0; }
+ul.guides li { padding: 8px 0; border-top: 1px solid var(--line); margin: 0; }
+ul.guides li:first-child { border-top: 0; padding-top: 2px; }
+ul.guides a { font-weight: 600; }
+ul.guides span { display: block; color: var(--mute); font-size: .92rem; }
 /* chrome:start */
 header.site { background: linear-gradient(180deg, #1c3573, #0d1a49); border-bottom: 2px solid #dcb96f; }
 header.site .bar { max-width: 720px; margin: 0 auto; padding: 7px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; }

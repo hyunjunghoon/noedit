@@ -7,6 +7,9 @@ PAGES = {
     'index.html': ('./', 'tool'),
     'us-passport-photo-4x6/index.html': ('../', 'guides'),
     'passport-photo-editing-rules/index.html': ('../', 'guides'),
+    'us-visa-dv-photo-size/index.html': ('../', 'guides'),
+    'schengen-visa-photo-size/index.html': ('../', 'guides'),
+    'guides/index.html': ('../', 'guides'),
     'about/index.html': ('../', 'about'),
     'contact/index.html': ('../', 'contact'),
     'privacy/index.html': ('../', None),
@@ -30,11 +33,11 @@ footer.site p { margin: 0 0 8px; }
 footer.site .links a { display: inline-block; padding: 6px 14px 6px 0; color: var(--accent); }
 .note { color: var(--mute); font-size: .88rem; }
 /* chrome:end */"""
-def header(rel, cur):
-    c = lambda k: (' aria-current="page"' if k != 'guides' else ' aria-current="true"') if k == cur else ''
+def header(rel, cur, page=''):
+    c = lambda k: (' aria-current="page"' if (k != 'guides' or page == 'guides/index.html') else ' aria-current="true"') if k == cur else ''
     return (f'<header class="site"><div class="bar">\n'
             f'  <a class="brand" href="{rel}"><img src="{rel}favicon.svg" width="30" height="30" alt=""><span>NoEdit</span></a>\n'
-            f'  <nav aria-label="Main"><a href="{rel}"{c("tool")}>Photo tool</a><a href="{rel}#guide-pages"{c("guides")}>Guides</a>'
+            f'  <nav aria-label="Main"><a href="{rel}"{c("tool")}>Photo tool</a><a href="{rel}guides/"{c("guides")}>Guides</a>'
             f'<a href="{rel}about/"{c("about")}>About</a><a href="{rel}contact/"{c("contact")}>Contact</a></nav>\n'
             f'</div></header>')
 def footer(rel):
@@ -46,8 +49,8 @@ def footer(rel):
 def stamp():
     for page, (rel, cur) in PAGES.items():
         p = os.path.join(DOCS, page); s = open(p, encoding='utf-8').read()
-        if '<header class="site">' in s: s = re.sub(r'<header class="site">.*?</header>', lambda m: header(rel, cur), s, count=1, flags=re.S)
-        else: s = s.replace('<body>\n', '<body>\n' + header(rel, cur) + '\n', 1)
+        if '<header class="site">' in s: s = re.sub(r'<header class="site">.*?</header>', lambda m: header(rel, cur, page), s, count=1, flags=re.S)
+        else: s = s.replace('<body>\n', '<body>\n' + header(rel, cur, page) + '\n', 1)
         if '<footer class="site">' in s: s = re.sub(r'<footer class="site">.*?</footer>', lambda m: footer(rel), s, count=1, flags=re.S)
         else: s = s.replace('</main>\n', '</main>\n' + footer(rel) + '\n', 1)
         assert s.count('<header class="site">') == 1 and s.count('<footer class="site">') == 1, page

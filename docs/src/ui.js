@@ -18,6 +18,7 @@ const TEXT = {
   'wrong-aspect': 'The photo does not have the required width-to-height ratio.',
   'file-too-small': 'The file is smaller than the minimum file size.',
   'file-too-large': 'The file is larger than the maximum file size.',
+  'compressed-too-much': 'The file is compressed more than the official limit. This can happen with a very smooth or blurry picture. A sharper photo is safer.',
 };
 
 for (const [id, s] of Object.entries(SPECS)) specSel.add(new Option(s.label, id));
@@ -118,6 +119,10 @@ async function run() {
       checks.append(li(r.pixelsOk ? 'ok' : 'bad', `Size: ${r.size.w} x ${r.size.h} px`));
       checks.append(li(r.bytesOk ? 'ok' : 'bad', `File: ${kb(r.size.bytes)}${s.out.maxBytes ? ` (limit ${kb(s.out.maxBytes)})` : ''}`));
       checks.append(li(r.head.ok ? 'ok' : 'bad', `Head height: ${(r.head.ratio * 100).toFixed(0)}% of the photo (allowed ${Math.ceil(r.head.min * 100 - 1e-9)}-${Math.floor(r.head.max * 100 + 1e-9)}%)`));
+      if (r.compression) {
+        checks.append(li(r.compression.ok ? 'ok' : 'warn', `Compression: ${r.compression.ratio.toFixed(0)}:1 (official limit ${r.compression.max}:1)`));
+        if (!r.compression.ok) checks.append(li('warn', TEXT['compressed-too-much']));
+      }
       r.warnings.forEach((f) => checks.append(li('warn', TEXT[f])));
       r.background.reasons.forEach((f) => checks.append(li('warn', TEXT[f])));
       dl.append(link(r.blob, `${specSel.value}.jpg`, 'Download photo (JPG)'));

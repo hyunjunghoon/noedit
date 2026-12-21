@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECS, TOP_SHARE } from '../docs/src/specs.js';
-import { mmToPx, outSize, computeCrop, checkHead, checkFile, sheetLayout, bgStats } from '../docs/src/core.js';
+import { mmToPx, outSize, computeCrop, checkHead, checkFile, sheetLayout, bgStats, compression } from '../docs/src/core.js';
 
 const cropIds = Object.keys(SPECS).filter((k) => SPECS[k].mode === 'crop');
 const src = { w: 3000, h: 4000 };
@@ -51,6 +51,17 @@ test('head check boundaries', () => {
   const us = SPECS['us-visa-dv-digital'];
   assert.ok(checkHead(us, 0.5).ok && checkHead(us, 0.69).ok);
   assert.ok(!checkHead(us, 0.49).ok && !checkHead(us, 0.70).ok);
+});
+
+test('JPEG compression ratio limit (US visa / DV: 20:1 or less)', () => {
+  const us = SPECS['us-visa-dv-digital'];
+  // 600 x 600 px x 3 bytes = 1,080,000 bytes uncompressed, so 20:1 is a 54,000 byte file
+  assert.deepEqual(compression(us, { w: 600, h: 600, bytes: 54000 }), { ratio: 20, max: 20, ok: true });
+  assert.equal(compression(us, { w: 600, h: 600, bytes: 53999 }).ok, false);
+  assert.equal(compression(us, { w: 600, h: 600, bytes: 240000 }).ratio, 4.5);
+  // specs whose official page states no limit are not checked
+  assert.equal(compression(SPECS['us-passport-print'], { w: 600, h: 600, bytes: 20000 }), null);
+  assert.equal(compression(SPECS['schengen-visa-print'], { w: 827, h: 1063, bytes: 20000 }), null);
 });
 
 test('check-only spec (UK online): pixels and file size', () => {

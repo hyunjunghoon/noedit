@@ -14,10 +14,11 @@ export function renderCrop(source, crop) {
 const toBlob = (canvas, q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
 
 // Highest JPEG quality that fits under maxBytes (binary search). Returns { blob, quality }.
-export async function encodeJpeg(canvas, { maxBytes = Infinity } = {}) {
-  let blob = await toBlob(canvas, 0.95);
-  if (blob.size <= maxBytes) return { blob, quality: 0.95 };
-  let lo = 0.3, hi = 0.95, best = null;
+// `start` is the first quality tried; if the file is over maxBytes the highest quality that fits is searched for.
+export async function encodeJpeg(canvas, { maxBytes = Infinity, start = 0.95 } = {}) {
+  let blob = await toBlob(canvas, start);
+  if (blob.size <= maxBytes) return { blob, quality: start };
+  let lo = 0.3, hi = start, best = null;
   for (let i = 0; i < 8; i++) {
     const q = (lo + hi) / 2;
     const b = await toBlob(canvas, q);

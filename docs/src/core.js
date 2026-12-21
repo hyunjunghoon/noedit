@@ -32,6 +32,14 @@ export function checkHead(spec, ratio) {
 }
 
 // For 'check' mode specs (no crop): pixel size and file size of the file as the user will upload it.
+// JPEG compression ratio = uncompressed size (3 bytes per pixel) / file size. Only specs that state a limit get a result.
+export function compression(spec, size) {
+  const max = spec.out && spec.out.maxCompression;
+  if (!max) return null;
+  const ratio = (size.w * size.h * 3) / size.bytes;
+  return { ratio, max, ok: ratio <= max };
+}
+
 export function checkFile(spec, f) {
   const r = spec.file;
   const fails = [];

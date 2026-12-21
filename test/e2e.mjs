@@ -61,6 +61,15 @@ for (const [id, e] of Object.entries(expect)) {
   assert.equal(r.bgWarn, false, id);
   assert.deepEqual(r.warnings, [], id);
 }
+// US visa / DV: saved at the highest quality that fits 240 kB, and the compression ratio is reported
+{
+  const r = out.crop['us-visa-dv-digital'];
+  assert.ok(r.quality === 1 || r.bytes > 0.8 * 240000, `quality ${r.quality}, ${r.bytes} bytes`);
+  assert.ok(Math.abs(r.compression.ratio - (600 * 600 * 3) / r.bytes) < 1e-9 && r.compression.max === 20);
+  assert.equal(r.compression.ok, r.compression.ratio <= 20);
+  assert.equal(out.crop['us-passport-print'].compression, null);
+  assert.equal(out.crop['us-passport-print'].quality, 0.95);
+}
 assert.ok(out.limit.unlimitedBytes > 240000, 'limit test image too small to prove anything');
 assert.ok(out.limit.bytes <= 240000 && out.limit.quality < 0.95, JSON.stringify(out.limit));
 assert.equal(out.unevenBgWarn.warn, true);
@@ -82,6 +91,8 @@ assert.deepEqual(ui.runs['us-passport-print'].img, [600, 600]);
 assert.equal(ui.runs['us-passport-print'].links.length, 2);
 assert.equal(ui.runs['us-passport-print'].printNote, true);
 assert.ok(has('us-visa-dv-digital', 'ok', 'Size: 600 x 600 px') && has('us-visa-dv-digital', 'ok', 'limit 240'));
+assert.ok(ui.runs['us-visa-dv-digital'].checks.some(([c, t]) => /^Compression: \d+:1 \(official limit 20:1\)$/.test(t) && (c === 'ok' || c === 'warn')));
+assert.ok(!ui.runs['us-passport-print'].checks.some(([, t]) => t.startsWith('Compression')));
 assert.equal(ui.runs['us-visa-dv-digital'].links.length, 1);
 assert.ok(ui.runs['us-visa-dv-digital'].sizes[0] <= 240000);
 assert.ok(has('schengen-visa-print', 'ok', 'Size: 827 x 1063 px') && has('schengen-visa-print', 'ok', 'Head height: 76%'));

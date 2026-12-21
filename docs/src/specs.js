@@ -1,5 +1,5 @@
 // Photo specs. Every number here must come from a government page (see `source`).
-// Checked 2026-12-14 / 2026-12-15. Do not add a spec without an official source.
+// Checked 2026-12-14 / 2026-12-15; US visa and Schengen pages again on 2026-12-21. Do not add a spec without an official source.
 export const SPECS = {
   'us-passport-print': {
     label: 'US passport (print, 2 x 2 in)',
@@ -13,8 +13,8 @@ export const SPECS = {
   'us-visa-dv-digital': {
     label: 'US visa / DV (digital, 600 x 600 px)',
     mode: 'crop',
-    out: { kind: 'digital', wPx: 600, hPx: 600, maxBytes: 240000 },
-    // head 50% to 69% of image height; square 600-1200 px; JPEG <= 240 kB
+    out: { kind: 'digital', wPx: 600, hPx: 600, maxBytes: 240000, maxCompression: 20 },
+    // head 50% to 69% of image height; square 600-1200 px; JPEG <= 240 kB; JPEG compression ratio <= 20:1
     head: { min: 0.5, max: 0.69, target: 0.6 },
     source: 'https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/digital-image-requirements.html',
   },

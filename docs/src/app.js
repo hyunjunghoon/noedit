@@ -1,6 +1,6 @@
 // Glue used by index.html and by the self-test page.
 import { SPECS } from './specs.js';
-import { computeCrop, checkHead, checkFile, outSize } from './core.js';
+import { computeCrop, checkHead, checkFile, outSize, compression } from './core.js';
 import { renderCrop, encodeJpeg, renderSheet, background, jpegSize } from './render.js';
 
 // source: ImageBitmap | HTMLCanvasElement. marks: { crownY, chinY, centerX } in source pixels.
@@ -9,7 +9,8 @@ export async function makePhoto(specId, source, marks) {
   if (spec.mode !== 'crop') throw new Error('this spec is check-only');
   const crop = computeCrop(spec, marks, { w: source.width, h: source.height });
   const canvas = renderCrop(source, crop);
-  const { blob, quality } = await encodeJpeg(canvas, { maxBytes: spec.out.maxBytes });
+  // Where the authority limits JPEG compression, save at the highest quality that still fits the file size limit.
+  const { blob, quality } = await encodeJpeg(canvas, { maxBytes: spec.out.maxBytes, start: spec.out.maxCompression ? 1 : 0.95 });
   const size = await jpegSize(blob);
   const want = outSize(spec);
   const result = {
@@ -17,6 +18,7 @@ export async function makePhoto(specId, source, marks) {
     pixelsOk: size.w === want.w && size.h === want.h,
     bytesOk: spec.out.maxBytes ? blob.size <= spec.out.maxBytes : true,
     head: checkHead(spec, crop.headRatio),
+    compression: compression(spec, size),
     background: background(canvas),
     warnings: crop.warnings,
   };

@@ -49,7 +49,7 @@ try {
     const r = await makePhoto(id, src.canvas, src.marks);
     out.crop[id] = {
       w: r.size.w, h: r.size.h, bytes: r.size.bytes, quality: r.quality,
-      pixelsOk: r.pixelsOk, bytesOk: r.bytesOk, headOk: r.head.ok, headRatio: r.head.ratio,
+      pixelsOk: r.pixelsOk, bytesOk: r.bytesOk, headOk: r.head.ok, headRatio: r.head.ratio, compression: r.compression,
       bgWarn: r.background.warn, warnings: r.warnings,
       sheet: r.sheet ? { w: r.sheet.size.w, h: r.sheet.size.h, n: r.sheet.layout.photos.length } : null,
     };
