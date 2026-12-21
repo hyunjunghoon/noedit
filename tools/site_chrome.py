@@ -46,6 +46,50 @@ def footer(rel):
             f'  <p class="links"><a href="{rel}about/">About</a><a href="{rel}contact/">Contact</a><a href="{rel}privacy/">Privacy</a><a href="{rel}terms/">Terms</a></p>\n'
             f'  <p>&copy; 2026 NoEdit by Tallowbird</p>\n'
             f'</div></footer>')
+SITE = 'https://noeditphoto.com/'
+# Guides in the order they are listed: (folder, title, one-line summary, first published, last changed)
+GUIDES = [
+    ('us-passport-photo-4x6', 'US passport photo on a 4 x 6 print', 'The official 2 x 2 inch size, and how to print two photos on one 4 x 6 print without the size changing.', '2026-12-16', '2026-12-21'),
+    ('us-visa-dv-photo-size', 'US visa and DV lottery photo: size and file rules', 'The digital photo for form DS-160 and the Diversity Visa entry: square JPEG, 600 x 600 pixels, 240 kB or less.', '2026-12-21', '2026-12-21'),
+    ('schengen-visa-photo-size', 'Schengen visa photo: 35 x 45 mm', 'What German and Czech official pages ask for, and how to print three 35 x 45 mm photos on one 4 x 6 print.', '2026-12-21', '2026-12-21'),
+    ('passport-photo-editing-rules', 'Passport photo editing rules by country', 'What the United States, the United Kingdom, New Zealand and Canada say about filters, retouching and cropping.', '2026-12-16', '2026-12-21'),
+]
+PUBLISHER = {'@type': 'Organization', 'name': 'Tallowbird', 'url': SITE + 'about/'}
+def related(folder):
+    items = ''.join(f'    <li><a href="../{g[0]}/">{g[1]}</a><span>{g[2]}</span></li>\n' for g in GUIDES if g[0] != folder)
+    return f'<!-- related:start -->\n  <h2>Related guides</h2>\n  <ul class="guides">\n{items}  </ul>\n  <!-- related:end -->'
+def crumbs(*names_urls):
+    return {'@type': 'BreadcrumbList', 'itemListElement': [dict({'@type': 'ListItem', 'position': i + 1, 'name': n}, **({'item': u} if u else {})) for i, (n, u) in enumerate(names_urls)]}
+def structured(page, html):
+    import json
+    title = re.search(r'<title>([^<]+)</title>', html).group(1)
+    desc = re.search(r'<meta name="description" content="([^"]+)">', html).group(1)
+    h1 = re.sub(r'&[a-z]+;', ' ', re.search(r'<h1>([^<]+)</h1>', html).group(1))
+    folder = page.split('/')[0]
+    g = next((x for x in GUIDES if x[0] == folder), None)
+    if page == 'index.html':
+        graph = [
+            {'@type': 'WebSite', '@id': SITE + '#website', 'url': SITE, 'name': 'NoEdit', 'description': 'Passport and visa photo size tool', 'inLanguage': 'en', 'publisher': PUBLISHER},
+            {'@type': 'WebApplication', '@id': SITE + '#tool', 'url': SITE, 'name': 'NoEdit passport and visa photo size tool', 'description': desc,
+             'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any', 'browserRequirements': 'Requires JavaScript', 'isAccessibleForFree': True,
+             'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
+             'featureList': ['Crop and resize a photo to an official passport or visa photo size', 'Check pixel size, file size and head height before you submit', '4 x 6 inch print sheet with a 1 inch line to check the print', 'The photo is processed in the browser and is not uploaded'],
+             'publisher': PUBLISHER},
+        ]
+    elif g:
+        graph = [
+            crumbs(('Photo tool', SITE), ('Guides', SITE + 'guides/'), (g[1], None)),
+            {'@type': 'Article', 'headline': h1, 'description': desc, 'datePublished': g[3], 'dateModified': g[4], 'inLanguage': 'en',
+             'mainEntityOfPage': SITE + folder + '/', 'image': SITE + 'og-image.png', 'author': PUBLISHER,
+             'publisher': {'@type': 'Organization', 'name': 'NoEdit', 'logo': {'@type': 'ImageObject', 'url': SITE + 'icons/icon-512.png'}}},
+        ]
+    elif page == 'guides/index.html':
+        graph = [crumbs(('Photo tool', SITE), ('Guides', None)),
+                 {'@type': 'CollectionPage', 'name': title, 'description': desc, 'url': SITE + 'guides/', 'inLanguage': 'en'}]
+    else:
+        return None
+    return '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')) + '</script>'
+
 def stamp():
     for page, (rel, cur) in PAGES.items():
         p = os.path.join(DOCS, page); s = open(p, encoding='utf-8').read()
@@ -54,6 +98,11 @@ def stamp():
         if '<footer class="site">' in s: s = re.sub(r'<footer class="site">.*?</footer>', lambda m: footer(rel), s, count=1, flags=re.S)
         else: s = s.replace('</main>\n', '</main>\n' + footer(rel) + '\n', 1)
         assert s.count('<header class="site">') == 1 and s.count('<footer class="site">') == 1, page
+        if '<!-- related:start -->' in s:
+            s = re.sub(r'<!-- related:start -->.*?<!-- related:end -->', lambda m: related(page.split('/')[0]), s, count=1, flags=re.S)
+        ld = structured(page, s) if page != '404.html' else None
+        s = re.sub(r'<script type="application/ld\+json">.*?</script>\n', '', s, flags=re.S)
+        if ld: s = s.replace('</head>', ld + '\n</head>', 1)
         open(p, 'w', encoding='utf-8').write(s)
     for f in ('assets/page.css', 'index.html'):
         p = os.path.join(DOCS, f); s = open(p, encoding='utf-8').read()

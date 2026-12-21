@@ -1,6 +1,7 @@
 // Page wiring: pick a document, load a photo, drag three guide lines, make and check.
 import { SPECS, makePhoto, checkOnly } from './app.js';
 import { computeCrop } from './core.js';
+import { GUIDES } from './specs.js';
 
 const $ = (id) => document.getElementById(id);
 const specSel = $('spec'), fileIn = $('file'), makeBtn = $('make');
@@ -29,7 +30,8 @@ function showSpec() {
   $('specNote').innerHTML = (s.mode === 'check'
     ? 'This application asks you not to crop or change the photo, so this tool only checks your file. '
     : 'Your photo will be cropped and resized to the official size. Nothing else is changed. ')
-    + `<a href="${s.source}" rel="noopener" target="_blank">Official requirements</a>`;
+    + `<a href="${s.source}" rel="noopener" target="_blank">Official requirements</a>`
+    + (GUIDES[specSel.value] ? ` &middot; <a href="${GUIDES[specSel.value][0]}">${GUIDES[specSel.value][1]}</a>` : '');
   $('cropUi').hidden = !(state.bitmap && s.mode === 'crop');
   $('result').hidden = true;
   makeBtn.disabled = !state.file;

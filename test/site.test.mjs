@@ -49,7 +49,7 @@ test('no acceptance promises and no government look-alike wording', () => {
 
 test('external links go only to government sites or the host privacy statement', () => {
   const allowed = [/^https:\/\/travel\.state\.gov\//, /^https:\/\/www\.gov\.uk\//, /^https:\/\/www\.passports\.govt\.nz\//,
-    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/mzv\.gov\.cz\//, /^https:\/\/www\.govinfo\.gov\//, /^https:\/\/docs\.github\.com\//, /^https:\/\/noeditphoto\.com\//];
+    /^https:\/\/www\.canada\.ca\//, /^https:\/\/polen\.diplo\.de\//, /^https:\/\/mzv\.gov\.cz\//, /^https:\/\/www\.govinfo\.gov\//, /^https:\/\/schema\.org$/, /^https:\/\/docs\.github\.com\//, /^https:\/\/noeditphoto\.com\//];
   const sources = [...pages.map(read), read('src/specs.js')].join('\n');
   for (const m of sources.matchAll(/https?:\/\/[^\s"'<>)]+/g)) assert.ok(allowed.some((r) => r.test(m[0])), m[0]);
 });
@@ -131,6 +131,36 @@ test('trust pages say who runs the site, how to reach it and what is not promise
     assert.ok(hub.includes(`href="../${p.replace('index.html', '')}"`), `guides page lists ${p}`);
     assert.match(read(p), /[Cc]hecked (it |both pages )?on [A-Z][a-z]+ \d+, 20\d\d/, `${p} shows when its source was checked`);
   }
+});
+
+test('structured data, related guides, figures and tool guide links are consistent', async () => {
+  const ld = (p) => { const m = read(p).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/); return m ? JSON.parse(m[1]) : null; };
+  const types = (p) => ld(p)['@graph'].map((x) => x['@type']);
+  assert.deepEqual(types('index.html'), ['WebSite', 'WebApplication']);
+  assert.equal(ld('index.html')['@graph'][1].offers.price, '0');
+  const guides = pages.filter((p) => !/^(index|about|contact|privacy|terms|guides)/.test(p));
+  for (const p of guides) {
+    const [crumb, article] = ld(p)['@graph'];
+    assert.equal(crumb['@type'], 'BreadcrumbList'); assert.equal(article['@type'], 'Article');
+    assert.equal(crumb.itemListElement.length, 3);
+    assert.equal(article.mainEntityOfPage, `https://noeditphoto.com/${p.replace('index.html', '')}`);
+    assert.match(article.datePublished, /^20\d\d-\d\d-\d\d$/); assert.ok(article.dateModified >= article.datePublished);
+    assert.equal(article.headline, read(p).match(/<h1>([^<]+)<\/h1>/)[1].replace(/&[a-z]+;/g, ' '));
+    // each guide links to every other guide
+    const block = read(p).match(/<!-- related:start -->[\s\S]*?<!-- related:end -->/)[0];
+    for (const q of guides) assert.equal(block.includes(`href="../${q.replace('index.html', '')}"`), q !== p, `${p} related -> ${q}`);
+  }
+  assert.deepEqual(types('guides/index.html'), ['BreadcrumbList', 'CollectionPage']);
+  for (const p of ['about/index.html', 'contact/index.html', 'privacy/index.html', 'terms/index.html', '404.html']) assert.equal(ld(p), null, p);
+  // figures: local image, text alternative, fixed size so the page does not jump
+  for (const p of pages) for (const m of read(p).matchAll(/<img\b[^>]*>/g)) {
+    if (m[0].includes('favicon.svg') || m[0].includes('id="outImg"')) continue; // brand mark and the tool's own result preview
+    assert.match(m[0], /src="\.\.\/assets\/[a-z0-9-]+\.svg" width="\d+" height="\d+" alt="[^"]{40,}"/, `${p}: ${m[0]}`);
+  }
+  // the tool links each document to a guide page that exists
+  const { GUIDES, SPECS } = await import('../docs/src/specs.js');
+  assert.deepEqual(Object.keys(GUIDES).sort(), Object.keys(SPECS).sort());
+  for (const [href] of Object.values(GUIDES)) assert.ok(pages.includes(href.replace('./', '') + 'index.html'), href);
 });
 
 test('pages are English only and do not show browser-language controls', () => {

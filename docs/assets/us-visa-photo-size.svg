@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 356" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title>US visa and DV photo: square image, head 50% to 69% of the height</title>
+<defs><clipPath id="p"><rect x="40" y="24" width="270" height="270"/></clipPath></defs>
+<rect width="470" height="356" fill="#ffffff"/>
+<rect x="40" y="24" width="270" height="270" fill="#fdf9ef" stroke="#14275e" stroke-width="2"/>
+<g clip-path="url(#p)" fill="#14275e"><ellipse cx="175" cy="134.7" rx="60" ry="81"/><ellipse cx="175" cy="312" rx="112" ry="72"/></g>
+<g stroke="#b8862f" stroke-width="1.5" fill="none"><path d="M40 53.7H336M40 215.7H336" stroke-dasharray="5 4"/><path d="M336 53.7V215.7M330 53.7h12M330 215.7h12"/><path d="M40 312H310M40 306v12M310 306v12"/></g>
+<g fill="#1a2233" font-size="16"><text x="348" y="124" font-weight="600">Head</text><text x="348" y="143">50% to 69%</text><text x="348" y="161">of the height</text><text x="175" y="336" text-anchor="middle">Square: 600 to 1200 pixels each side</text></g>
+</svg>

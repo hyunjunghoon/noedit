@@ -44,4 +44,13 @@ export const SPECS = {
   },
 };
 
+// Guide page for each document, shown next to the official link in the tool.
+export const GUIDES = {
+  'us-passport-print': ['./us-passport-photo-4x6/', 'Guide: 2 x 2 in on a 4 x 6 print'],
+  'us-visa-dv-digital': ['./us-visa-dv-photo-size/', 'Guide: US visa and DV photo'],
+  'schengen-visa-print': ['./schengen-visa-photo-size/', 'Guide: Schengen visa photo'],
+  'uk-passport-online': ['./passport-photo-editing-rules/', 'Guide: editing rules by country'],
+  'nz-passport-online': ['./passport-photo-editing-rules/', 'Guide: editing rules by country'],
+};
+
 export const TOP_SHARE = 0.27; // share of the non-head space left above the head

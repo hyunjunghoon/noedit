@@ -22,6 +22,9 @@ ul.guides li { padding: 8px 0; border-top: 1px solid var(--line); margin: 0; }
 ul.guides li:first-child { border-top: 0; padding-top: 2px; }
 ul.guides a { font-weight: 600; }
 ul.guides span { display: block; color: var(--mute); font-size: .92rem; }
+figure { margin: 14px 0; }
+figure img { display: block; width: 100%; max-width: 470px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+figcaption { color: var(--mute); font-size: .88rem; margin-top: 6px; }
 /* chrome:start */
 header.site { background: linear-gradient(180deg, #1c3573, #0d1a49); border-bottom: 2px solid #dcb96f; }
 header.site .bar { max-width: 720px; margin: 0 auto; padding: 7px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; }
