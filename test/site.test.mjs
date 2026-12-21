@@ -106,7 +106,9 @@ test('every page carries the same header and footer', () => {
     for (const t of ['about/', 'contact/', 'privacy/', 'terms/']) assert.ok(foot[0].includes(`href="${rel}${t}"`), `${p} footer -> ${t}`);
     assert.match(head[0], /<img src="[^"]*favicon\.svg" width="30" height="30" alt="">/, `${p} brand mark`);
   }
-  assert.match(read('index.html'), /<section id="guide-pages">/); // target of the "Guides" header link
+  assert.match(read('index.html'), /<section id="guide-pages">/);
+  // Bing Webmaster Tools ownership tag: must stay on the home page or the site loses verification
+  assert.match(read('index.html'), /<meta name="msvalidate\.01" content="[0-9A-F]{32}">/); // target of the "Guides" header link
   const block = (t) => t.match(/\/\* chrome:start \*\/[\s\S]*?\/\* chrome:end \*\//)[0];
   assert.equal(block(read('index.html')), block(read('assets/page.css')), 'header/footer CSS differs between the home page and page.css');
 });
