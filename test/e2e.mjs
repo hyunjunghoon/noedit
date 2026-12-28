@@ -89,6 +89,10 @@ const has = (id, cls, text) => ui.runs[id].checks.some(([c, t]) => c === cls && 
 assert.ok(has('us-passport-print', 'ok', 'Size: 600 x 600 px'));
 assert.deepEqual(ui.runs['us-passport-print'].img, [600, 600]);
 assert.equal(ui.runs['us-passport-print'].links.length, 2);
+// the hint under the picture names the right end of the head for each office
+assert.equal(ui.runs['us-passport-print'].crownNote, '(hair included)');
+assert.equal(ui.runs['us-visa-dv-digital'].crownNote, '(hair included)');
+assert.equal(ui.runs['schengen-visa-print'].crownNote, '(the head itself, not the top of the hair)');
 assert.equal(ui.runs['us-passport-print'].printNote, true);
 assert.ok(has('us-visa-dv-digital', 'ok', 'Size: 600 x 600 px') && has('us-visa-dv-digital', 'ok', 'limit 240'));
 assert.ok(ui.runs['us-visa-dv-digital'].checks.some(([c, t]) => /^Compression: \d+:1 \(official limit 20:1\)$/.test(t) && (c === 'ok' || c === 'warn')));

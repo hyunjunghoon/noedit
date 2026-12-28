@@ -24,6 +24,9 @@ export const SPECS = {
     out: { kind: 'print', wMm: 35, hMm: 45, dpi: 600 },
     // face height 32-36 mm (70-80% of the photo)
     head: { min: 32 / 45, max: 36 / 45, target: 34 / 45 },
+    // The German sample sheet measures from the chin to the top of the head, not the top of the hair
+    // (and, because that point is hard to find under hair, rejects only below 27 mm or above 40 mm).
+    crown: 'skull',
     sheet: { count: 3 }, // one row; two rows would not leave room for the ruler line on 4 x 6
     source: 'https://polen.diplo.de/resource/blob/486502/58f8976829936d761e5fea25f43acdc5/visa-foto-en-data.pdf',
   },

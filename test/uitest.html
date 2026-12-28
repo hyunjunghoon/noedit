@@ -48,6 +48,7 @@ try {
       links: links.map((a) => a.download), sizes,
       img: $('outImg').hidden ? null : [$('outImg').naturalWidth, $('outImg').naturalHeight],
       cropUiShown: !$('cropUi').hidden, printNote: !$('printNote').hidden,
+      crownNote: $('crownNote').textContent,
     };
   }
   out.appError = doc.body.dataset.error || null;

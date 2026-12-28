@@ -32,6 +32,8 @@ function showSpec() {
     : 'Your photo will be cropped and resized to the official size. Nothing else is changed. ')
     + `<a href="${s.source}" rel="noopener" target="_blank">Official requirements</a>`
     + (GUIDES[specSel.value] ? ` &middot; <a href="${GUIDES[specSel.value][0]}">${GUIDES[specSel.value][1]}</a>` : '');
+  // Offices differ on where the head ends: with the hair (United States) or without it (the German sample sheet).
+  $('crownNote').textContent = s.crown === 'skull' ? '(the head itself, not the top of the hair)' : '(hair included)';
   $('cropUi').hidden = !(state.bitmap && s.mode === 'crop');
   $('result').hidden = true;
   makeBtn.disabled = !state.file;

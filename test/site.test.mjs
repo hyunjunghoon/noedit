@@ -163,6 +163,16 @@ test('structured data, related guides, figures and tool guide links are consiste
   for (const [href] of Object.values(GUIDES)) assert.ok(pages.includes(href.replace('./', '') + 'index.html'), href);
 });
 
+test('the line-up hint says whether the hair counts for that office', async () => {
+  const { SPECS } = await import('../docs/src/specs.js');
+  // United States: "top of the head, including the hair". German sample sheet: "the top of the head, not the top of the hair".
+  assert.equal(SPECS['schengen-visa-print'].crown, 'skull');
+  for (const id of ['us-passport-print', 'us-visa-dv-digital']) assert.equal(SPECS[id].crown, undefined, id);
+  assert.match(read('index.html'), /to the top of the head <span id="crownNote">\(hair included\)<\/span>/);
+  const ui = read('src/ui.js');
+  assert.match(ui, /s\.crown === 'skull' \? '\(the head itself, not the top of the hair\)' : '\(hair included\)'/);
+});
+
 test('pages are English only and do not show browser-language controls', () => {
   for (const p of pages) assert.doesNotMatch(read(p), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, `${p} contains Korean text`);
   for (const f of readdirSync(path.join(root, 'src'))) assert.doesNotMatch(readFileSync(path.join(root, 'src', f), 'utf8'), /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/, f);
