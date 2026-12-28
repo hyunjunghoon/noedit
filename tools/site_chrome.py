@@ -10,6 +10,7 @@ PAGES = {
     'us-visa-dv-photo-size/index.html': ('../', 'guides'),
     'schengen-visa-photo-size/index.html': ('../', 'guides'),
     'baby-passport-photo/index.html': ('../', 'guides'),
+    'us-passport-renewal-photo-upload/index.html': ('../', 'guides'),
     'guides/index.html': ('../', 'guides'),
     'about/index.html': ('../', 'about'),
     'contact/index.html': ('../', 'contact'),
@@ -52,6 +53,7 @@ SITE = 'https://noeditphoto.com/'
 GUIDES = [
     ('us-passport-photo-4x6', 'US passport photo on a 4 x 6 print', 'The official 2 x 2 inch size, and how to print two photos on one 4 x 6 print without the size changing.', '2026-12-16', '2026-12-21'),
     ('baby-passport-photo', 'Baby passport photo: US rules and how to take one at home', 'What the State Department says about photos of babies and children, and a way to take one at home on a white sheet.', '2026-12-21', '2026-12-21'),
+    ('us-passport-renewal-photo-upload', 'US passport renewal online: photo upload rules', 'The photo file for renewing a US passport online: file types, 54 KB to 10 MB, and why you upload the original instead of cropping it first.', '2026-12-28', '2026-12-28'),
     ('us-visa-dv-photo-size', 'US visa and DV lottery photo: size and file rules', 'The digital photo for form DS-160 and the Diversity Visa entry: square JPEG, 600 x 600 pixels, 240 kB or less.', '2026-12-21', '2026-12-21'),
     ('schengen-visa-photo-size', 'Schengen visa photo: 35 x 45 mm', 'What German and Czech official pages ask for, and how to print three 35 x 45 mm photos on one 4 x 6 print.', '2026-12-21', '2026-12-21'),
     ('passport-photo-editing-rules', 'Passport photo editing rules by country', 'What the United States, the United Kingdom, New Zealand and Canada say about filters, retouching and cropping.', '2026-12-16', '2026-12-21'),
